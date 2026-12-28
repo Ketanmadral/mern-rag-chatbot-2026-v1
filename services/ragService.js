@@ -3,9 +3,9 @@ import { extname } from "node:path";
 
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
-import { PDFLoader } from "@langchain/community/document_loaders/fs/pdf";
 import { Document } from "@langchain/core/documents";
 import { Pinecone } from "@pinecone-database/pinecone";
+import { PDFParse } from "pdf-parse";
 
 import {
   CHUNK_OVERLAP,
@@ -111,11 +111,19 @@ export async function indexUploadedFiles(files) {
     let pages;
 
     if (ext === ".pdf") {
-      const loader = new PDFLoader(
-        new Blob([file.buffer], { type: "application/pdf" }),
-        { splitPages: true }
-      );
-      pages = await loader.load();
+      const parser = new PDFParse({ data: new Uint8Array(file.buffer) });
+      try {
+        const result = await parser.getText();
+        pages = (result.pages || []).map(
+          (page) =>
+            new Document({
+              pageContent: page.text || "",
+              metadata: { loc: { pageNumber: page.num || 1 } },
+            })
+        );
+      } finally {
+        await parser.destroy();
+      }
     } else {
       const text = file.buffer.toString("utf8").replace(/^\uFEFF/, "");
       pages = [
