@@ -30,8 +30,8 @@ app.use("/api/documents", documentRoutes);
 app.use("/api/chats", chatRoutes);
 app.use("/api/chat", askRouter);
 
-// Serve built React views in production
-if (existsSync(distPath)) {
+// Serve built React views in production (local/non-Vercel hosting)
+if (!process.env.VERCEL && existsSync(distPath)) {
   app.use(express.static(distPath));
   app.get("/{*splat}", (req, res, next) => {
     if (req.path.startsWith("/api/")) return next();
@@ -66,4 +66,8 @@ async function start() {
   });
 }
 
-start();
+if (!process.env.VERCEL) {
+  start();
+}
+
+export default app;
