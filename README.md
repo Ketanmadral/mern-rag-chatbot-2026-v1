@@ -102,7 +102,7 @@ company-knowledge-assistant/
 
 ## RAG Flow
 
-1. **Load:** PDF pages are loaded with LangChain `PDFLoader`; TXT files are decoded as UTF-8.
+1. **Load:** PDF pages are extracted with `unpdf` (serverless-compatible); TXT files are decoded as UTF-8.
 2. **Split:** `RecursiveCharacterTextSplitter` creates 1,000-character chunks with 180-character overlap (configurable via `CHUNK_SIZE` and `CHUNK_OVERLAP` in `.env`).
 3. **Embed and index:** Chunks and metadata (`source`, `documentId`, `pageNumber`, `chunkNumber`) are upserted in batches of 96 to the configured Pinecone index and namespace. Pinecone automatically embeds `chunk_text` using `llama-text-embed-v2` (no client-side embedding field is sent). Uploaded file metadata is also recorded in MongoDB when connected.
 4. **Retrieve:** Each question runs a Pinecone integrated semantic search (`topK = RETRIEVAL_K`); matches with a relevance score of at least `0.25` are passed as context.

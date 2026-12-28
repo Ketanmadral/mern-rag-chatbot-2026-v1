@@ -5,7 +5,6 @@ import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 import { Document } from "@langchain/core/documents";
 import { Pinecone } from "@pinecone-database/pinecone";
-import { PDFParse } from "pdf-parse";
 
 import {
   CHUNK_OVERLAP,
@@ -111,19 +110,17 @@ export async function indexUploadedFiles(files) {
     let pages;
 
     if (ext === ".pdf") {
-      const parser = new PDFParse({ data: new Uint8Array(file.buffer) });
-      try {
-        const result = await parser.getText();
-        pages = (result.pages || []).map(
-          (page) =>
-            new Document({
-              pageContent: page.text || "",
-              metadata: { loc: { pageNumber: page.num || 1 } },
-            })
-        );
-      } finally {
-        await parser.destroy();
-      }
+      const { extractText, getDocumentProxy } = await import("unpdf");
+      const pdf = await getDocumentProxy(new Uint8Array(file.buffer));
+      const { text } = await extractText(pdf, { mergePages: false });
+      const pageTexts = Array.isArray(text) ? text : [String(text || "")];
+      pages = pageTexts.map(
+        (pageText, idx) =>
+          new Document({
+            pageContent: pageText || "",
+            metadata: { loc: { pageNumber: idx + 1 } },
+          })
+      );
     } else {
       const text = file.buffer.toString("utf8").replace(/^\uFEFF/, "");
       pages = [
