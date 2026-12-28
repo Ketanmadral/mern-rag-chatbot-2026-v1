@@ -72,10 +72,8 @@ company-knowledge-assistant/
 2. **Install packages** (single root `node_modules/`):
 
    ```sh
-   npm install --legacy-peer-deps
+   npm install
    ```
-
-   > `--legacy-peer-deps` is needed due to a peer dependency version mismatch between `@langchain/pinecone` and `@pinecone-database/pinecone`.
 
 3. **Create a Pinecone index** (if you don't already have one):
 
