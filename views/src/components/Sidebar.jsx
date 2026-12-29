@@ -17,6 +17,8 @@ export default function Sidebar({
   activeChatId,
   documents,
   uploading,
+  isOpen,
+  onClose,
   onGoHome,
   onNewChat,
   onSelectChat,
@@ -27,37 +29,48 @@ export default function Sidebar({
   const sortedChats = [...chats].sort((a, b) => b.updatedAt - a.updatedAt);
 
   return (
-    <aside className="sidebar">
-      <a
-        className="brand"
-        href="/"
-        aria-label="Company Knowledge home"
-        onClick={(event) => {
-          event.preventDefault();
-          onGoHome();
-        }}
-      >
-        <span className="brand-mark">
-          <svg viewBox="0 0 28 28" fill="none">
-            <path
-              d="M14 2.75 25.25 9v10L14 25.25 2.75 19V9L14 2.75Z"
-              stroke="currentColor"
-              strokeWidth="1.5"
-            />
-            <path
-              d="m8 11.25 6-3.5 6 3.5v6.5l-6 3.5-6-3.5v-6.5Z"
-              stroke="currentColor"
-              strokeWidth="1.5"
-            />
-            <path
-              d="M14 7.75v13M8 11.25l12 6.5M20 11.25l-12 6.5"
-              stroke="currentColor"
-              strokeWidth="1.25"
-            />
-          </svg>
-        </span>
-        <span className="brand-name">Company Knowledge</span>
-      </a>
+    <aside className={`sidebar${isOpen ? " open" : ""}`}>
+      <div className="sidebar-header">
+        <a
+          className="brand"
+          href="/"
+          aria-label="Company Knowledge home"
+          onClick={(event) => {
+            event.preventDefault();
+            onGoHome();
+          }}
+        >
+          <span className="brand-mark">
+            <svg viewBox="0 0 28 28" fill="none">
+              <path
+                d="M14 2.75 25.25 9v10L14 25.25 2.75 19V9L14 2.75Z"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
+              <path
+                d="m8 11.25 6-3.5 6 3.5v6.5l-6 3.5-6-3.5v-6.5Z"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
+              <path
+                d="M14 7.75v13M8 11.25l12 6.5M20 11.25l-12 6.5"
+                stroke="currentColor"
+                strokeWidth="1.25"
+              />
+            </svg>
+          </span>
+          <span className="brand-name">Company Knowledge</span>
+        </a>
+        <button
+          className="icon-button small sidebar-close"
+          type="button"
+          title="Close menu"
+          aria-label="Close sidebar menu"
+          onClick={onClose}
+        >
+          ×
+        </button>
+      </div>
 
       <div className="sidebar-rule" />
 

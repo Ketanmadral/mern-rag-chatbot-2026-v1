@@ -9,7 +9,18 @@ export default function Composer({
   onNotify,
 }) {
   const recognitionRef = useRef(null);
+  const voiceBaseRef = useRef("");
+  const latestValueRef = useRef(value);
   const [isListening, setIsListening] = useState(false);
+
+  latestValueRef.current = value;
+
+  const resizeTextarea = () => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+  };
 
   useEffect(() => {
     const SpeechRecognition =
@@ -22,17 +33,20 @@ export default function Composer({
     recognition.lang = "en-US";
 
     recognition.onstart = () => setIsListening(true);
-    recognition.onend = () => setIsListening(false);
+    recognition.onend = () => {
+      setIsListening(false);
+      inputRef.current?.focus();
+    };
     recognition.onresult = (event) => {
       let transcript = "";
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        if (event.results[i].isFinal) {
-          transcript += event.results[i][0].transcript;
-        }
+      for (let i = 0; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript;
       }
-      if (transcript.trim()) {
-        onSubmit(transcript.trim());
-      }
+      const base = voiceBaseRef.current.trim();
+      const spoken = transcript.trim();
+      const nextText = base && spoken ? `${base} ${spoken}` : spoken || base;
+      onChange(nextText);
+      requestAnimationFrame(resizeTextarea);
     };
     recognition.onerror = (event) => {
       onNotify(`Voice search error: ${event.error}`, true);
@@ -46,7 +60,7 @@ export default function Composer({
         // Ignore cleanup errors.
       }
     };
-  }, [onNotify, onSubmit]);
+  }, [inputRef, onChange, onNotify]);
 
   const handleVoiceClick = () => {
     const recognition = recognitionRef.current;
@@ -58,6 +72,7 @@ export default function Composer({
     if (isListening) {
       recognition.stop();
     } else {
+      voiceBaseRef.current = latestValueRef.current || "";
       try {
         recognition.start();
       } catch {
@@ -66,10 +81,19 @@ export default function Composer({
     }
   };
 
+  const isAskDisabled = disabled || !value.trim();
+
   const handleFormSubmit = (event) => {
     event.preventDefault();
     const clean = value.trim();
     if (!clean || disabled) return;
+    if (isListening) {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // Ignore stop errors.
+      }
+    }
     onChange("");
     if (inputRef.current) inputRef.current.style.height = "auto";
     onSubmit(clean);
@@ -77,8 +101,7 @@ export default function Composer({
 
   const handleInputChange = (event) => {
     onChange(event.target.value);
-    event.target.style.height = "auto";
-    event.target.style.height = `${Math.min(event.target.scrollHeight, 120)}px`;
+    resizeTextarea();
   };
 
   return (
@@ -99,8 +122,8 @@ export default function Composer({
               className={`voice-button${isListening ? " recording" : ""}`}
               id="voiceToggle"
               type="button"
-              title={isListening ? "Listening..." : "Voice search"}
-              aria-label="Voice search"
+              title={isListening ? "Listening... click to stop" : "Voice input"}
+              aria-label={isListening ? "Stop voice input" : "Start voice input"}
               onClick={handleVoiceClick}
             >
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -140,7 +163,7 @@ export default function Composer({
             <button
               className="send-button"
               type="submit"
-              disabled={disabled}
+              disabled={isAskDisabled}
               aria-label="Send message"
             >
               <span>Ask</span>

@@ -49,6 +49,7 @@ export default function App() {
   const [documents, setDocuments] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [question, setQuestion] = useState("");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [toast, setToast] = useState({
     visible: false,
     message: "",
@@ -149,17 +150,20 @@ export default function App() {
 
   const handleSelectChat = (id) => {
     setActiveChatId(id);
+    setSidebarOpen(false);
     if (!mongoConnected) persistLocalHistory(chats, id);
   };
 
   const handleNewChat = () => {
     setActiveChatId(null);
+    setSidebarOpen(false);
     if (!mongoConnected) persistLocalHistory(chats, null);
     inputRef.current?.focus();
   };
 
   const handleGoHome = () => {
     setActiveChatId(null);
+    setSidebarOpen(false);
     if (!mongoConnected) persistLocalHistory(chats, null);
   };
 
@@ -313,21 +317,37 @@ export default function App() {
   return (
     <>
       <div className="app-shell">
+        {sidebarOpen && (
+          <div
+            className="sidebar-backdrop"
+            aria-hidden="true"
+            onClick={() => setSidebarOpen(false)}
+          />
+        )}
         <Sidebar
           chats={chats}
           activeChatId={activeChatId}
           documents={documents}
           uploading={uploading}
+          isOpen={sidebarOpen}
+          onClose={() => setSidebarOpen(false)}
           onGoHome={handleGoHome}
           onNewChat={handleNewChat}
           onSelectChat={handleSelectChat}
           onDeleteChat={handleDeleteChat}
-          onAddDocumentsClick={() => fileInputRef.current?.click()}
+          onAddDocumentsClick={() => {
+            setSidebarOpen(false);
+            fileInputRef.current?.click();
+          }}
           onDeleteDocument={handleDeleteDocument}
         />
 
         <main className="main-panel">
-          <Topbar isDark={isDark} onToggleTheme={() => setIsDark((prev) => !prev)} />
+          <Topbar
+            isDark={isDark}
+            onToggleTheme={() => setIsDark((prev) => !prev)}
+            onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
+          />
 
           <section className="conversation" ref={conversationRef}>
             {!activeMessages.length && <Welcome />}
